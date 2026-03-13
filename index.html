@@ -1,0 +1,703 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<style>.ico{display:inline-flex;align-items:center;justify-content:center;width:1em;height:1em;vertical-align:-0.125em;flex-shrink:0}.ico svg{width:100%;height:100%;fill:currentColor}</style>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SN Xpert — Week 3 | UI Policies & Data Policies | Prasad Shelar</title>
+<meta name="description" content="Master ServiceNow UI Policies & Data Policies — Dynamic form behavior, server-side validation, and enterprise data integrity with Prasad Shelar.">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Sora:wght@300;400;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#0a0e1a;--surface:#111827;--surface2:#1a2236;--surface3:#1e293b;--border:#1e2d45;
+  --accent:#a855f7;--accent2:#06b6d4;--accent3:#10b981;--warn:#f59e0b;--danger:#ef4444;--pink:#ec4899;
+  --text:#e2e8f0;
+  --text2:#94a3b8;   /* readable secondary — descriptions, body */
+  --text3:#cbd5e1;   /* near-white — important descriptions */
+  --muted:#718096;   /* bumped from #64748b for readability */
+  --radius:16px;--transition:.3s cubic-bezier(.4,0,.2,1)
+}
+[data-theme="light"]{
+  --bg:#f8fafc;--surface:#fff;--surface2:#f1f5f9;--surface3:#e2e8f0;--border:#cbd5e1;
+  --text:#1e293b;
+  --text2:#475569;
+  --text3:#334155;
+  --muted:#64748b
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{background:var(--bg);color:var(--text);font-family:'Sora',sans-serif;font-size:15px;line-height:1.7;overflow-x:hidden;transition:background var(--transition),color var(--transition)}
+body::before{content:'';position:fixed;inset:0;z-index:0;background-image:linear-gradient(rgba(168,85,247,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(168,85,247,.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none}
+[data-theme="light"] body::before{background-image:linear-gradient(rgba(0,0,0,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,.03) 1px,transparent 1px)}
+::selection{background:rgba(168,85,247,.3);color:#fff}
+
+/* PROGRESS */
+.progress-bar{position:fixed;top:0;left:0;height:3px;z-index:10000;background:linear-gradient(90deg,var(--accent),var(--accent2),var(--accent3));width:0%;transition:width .1s linear;box-shadow:0 0 14px rgba(168,85,247,.5)}
+
+/* TOOLBAR */
+.toolbar{position:fixed;top:3px;left:0;right:0;z-index:9999;background:rgba(10,14,26,.88);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);border-bottom:1px solid var(--border);padding:0 24px;height:56px;display:flex;align-items:center;justify-content:space-between;transition:all var(--transition)}
+[data-theme="light"] .toolbar{background:rgba(248,250,252,.92)}
+.toolbar-left{display:flex;align-items:center;gap:12px}
+.toolbar-brand{font-family:'Space Mono',monospace;font-size:14px;font-weight:700;color:var(--accent);letter-spacing:.05em}
+.toolbar-sep{width:1px;height:20px;background:var(--border)}
+.toolbar-topic{font-size:12px;color:var(--text2)}
+.toolbar-right{display:flex;align-items:center;gap:8px}
+.tb-btn{width:36px;height:36px;border-radius:8px;border:1px solid var(--border);background:rgba(255,255,255,.03);color:var(--text2);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;transition:all .2s;position:relative}
+.tb-btn:hover{border-color:var(--accent);color:var(--accent);background:rgba(168,85,247,.06)}
+.tb-bookmark-count{position:absolute;top:-4px;right:-4px;font-size:9px;background:var(--accent2);color:#fff;width:16px;height:16px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Space Mono',monospace}
+
+/* SEARCH */
+.search-overlay{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.7);backdrop-filter:blur(8px);display:none;align-items:flex-start;justify-content:center;padding-top:120px}
+.search-overlay.open{display:flex;animation:fadeIn .2s ease}
+.search-box{background:var(--surface);border:1px solid var(--border);border-radius:16px;width:90%;max-width:600px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.search-input-wrap{display:flex;align-items:center;padding:16px 20px;gap:12px;border-bottom:1px solid var(--border)}
+.search-input{flex:1;background:none;border:none;outline:none;color:var(--text);font-family:'Sora',sans-serif;font-size:16px}
+.search-input::placeholder{color:var(--muted)}
+.search-hint{padding:12px 20px;font-size:11px;color:var(--muted);font-family:'Space Mono',monospace}
+.search-results{max-height:300px;overflow-y:auto}
+.search-result-item{display:flex;align-items:center;gap:12px;padding:12px 20px;cursor:pointer;transition:background .15s;border-bottom:1px solid rgba(255,255,255,.03)}
+.search-result-item:hover{background:rgba(168,85,247,.05)}
+.search-result-item .sr-icon{font-size:14px;color:var(--accent);width:32px;height:32px;background:rgba(168,85,247,.08);border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.search-result-item .sr-text{font-size:14px;color:var(--text3)}
+.search-result-item .sr-section{font-size:11px;color:var(--muted)}
+.kbd{display:inline-flex;align-items:center;justify-content:center;min-width:22px;padding:2px 6px;background:var(--surface2);border:1px solid var(--border);border-radius:4px;font-family:'Space Mono',monospace;font-size:10px;color:var(--text2)}
+
+/* NOTES */
+.notes-panel{position:fixed;left:-400px;top:60px;width:380px;bottom:0;background:var(--surface);border-right:1px solid var(--border);z-index:9998;transition:left .4s cubic-bezier(.4,0,.2,1);display:flex;flex-direction:column;box-shadow:8px 0 30px rgba(0,0,0,.3)}
+.notes-panel.open{left:0}
+.np-header{padding:20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.np-header h3{font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px;color:var(--text)}
+.np-close{background:none;border:none;color:var(--text2);font-size:18px;cursor:pointer}
+.np-body{flex:1;padding:16px}
+.np-textarea{width:100%;height:100%;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:16px;color:var(--text3);font-family:'Sora',sans-serif;font-size:13px;line-height:1.7;resize:none;outline:none}
+.np-textarea::placeholder{color:var(--muted)}
+.np-textarea:focus{border-color:var(--accent)}
+.np-footer{padding:12px 16px;border-top:1px solid var(--border);display:flex;gap:8px}
+.np-footer button{flex:1;padding:8px;border-radius:8px;font-family:'Space Mono',monospace;font-size:11px;cursor:pointer;transition:all .2s}
+.np-save{background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.25);color:var(--accent3)}
+.np-save:hover{background:rgba(16,185,129,.2)}
+.np-clear{background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);color:#f87171}
+.np-clear:hover{background:rgba(239,68,68,.15)}
+
+/* BOOKMARKS */
+.bookmarks-panel{position:fixed;right:-380px;top:60px;width:360px;bottom:0;background:var(--surface);border-left:1px solid var(--border);z-index:9998;transition:right .4s cubic-bezier(.4,0,.2,1);display:flex;flex-direction:column;box-shadow:-8px 0 30px rgba(0,0,0,.3)}
+.bookmarks-panel.open{right:0}
+.bp-header{padding:20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.bp-header h3{font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px;color:var(--text)}
+.bp-close{background:none;border:none;color:var(--text2);font-size:18px;cursor:pointer}
+.bp-close:hover{color:var(--danger)}
+.bp-list{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+.bp-empty{text-align:center;padding:40px;color:var(--muted);font-size:13px}
+.bp-item{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--bg);border:1px solid var(--border);border-radius:10px;cursor:pointer;transition:all .2s}
+.bp-item:hover{border-color:var(--accent)}
+.bp-item .bp-icon{color:var(--accent);font-size:14px}
+.bp-item .bp-text{flex:1;font-size:13px;color:var(--text3)}
+.bp-item .bp-remove{background:none;border:none;color:var(--muted);cursor:pointer;font-size:12px;padding:4px}
+.bp-item .bp-remove:hover{color:var(--danger)}
+.bp-export{padding:16px;border-top:1px solid var(--border)}
+.bp-export button{width:100%;padding:10px;background:rgba(168,85,247,.08);border:1px solid rgba(168,85,247,.2);border-radius:8px;color:var(--accent);font-family:'Space Mono',monospace;font-size:12px;cursor:pointer;transition:all .2s}
+.bp-export button:hover{background:rgba(168,85,247,.15)}
+
+/* FLOAT NAV */
+.float-nav{position:fixed;right:20px;top:50%;transform:translateY(-50%);z-index:100;display:flex;flex-direction:column;gap:5px}
+.float-nav a{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--muted);background:transparent;transition:all .3s;display:block;position:relative}
+.float-nav a.active{background:var(--accent);border-color:var(--accent);box-shadow:0 0 8px rgba(168,85,247,.5);transform:scale(1.3)}
+.float-nav a:hover{border-color:var(--accent)}
+.float-nav a .nav-tip{position:absolute;right:22px;top:50%;transform:translateY(-50%);background:var(--surface2);border:1px solid var(--border);color:var(--text3);font-size:10px;padding:4px 12px;border-radius:6px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .2s;font-family:'Space Mono',monospace}
+.float-nav a:hover .nav-tip{opacity:1}
+
+/* BACK TO TOP */
+.back-to-top{position:fixed;bottom:24px;right:24px;z-index:200;width:44px;height:44px;border-radius:12px;background:var(--accent);color:#fff;border:none;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;opacity:0;transform:translateY(20px);transition:all .3s;box-shadow:0 4px 16px rgba(168,85,247,.3)}
+.back-to-top.visible{opacity:1;transform:translateY(0)}
+.back-to-top:hover{transform:translateY(-3px);box-shadow:0 6px 24px rgba(168,85,247,.4)}
+
+/* TOAST */
+.toast-container{position:fixed;bottom:80px;right:24px;z-index:99999;display:flex;flex-direction:column;gap:8px}
+.toast{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 20px;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text3);min-width:260px;box-shadow:0 8px 30px rgba(0,0,0,.4);animation:slideInRight .3s ease,fadeOut .3s ease 2.5s forwards}
+@keyframes slideInRight{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+@keyframes fadeOut{to{opacity:0;transform:translateX(30px)}}
+
+/* HERO */
+.hero{position:relative;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:100px 24px 60px;overflow:hidden;z-index:1}
+.hero-orb{position:absolute;border-radius:50%;filter:blur(90px);pointer-events:none}
+.orb1{width:600px;height:600px;background:radial-gradient(circle,rgba(168,85,247,.18),transparent 70%);top:-200px;left:-150px;animation:orbFloat 8s ease-in-out infinite}
+.orb2{width:500px;height:500px;background:radial-gradient(circle,rgba(6,182,212,.15),transparent 70%);bottom:-100px;right:-100px;animation:orbFloat 10s ease-in-out infinite reverse}
+.orb3{width:300px;height:300px;background:radial-gradient(circle,rgba(16,185,129,.12),transparent 70%);top:40%;left:60%;animation:orbFloat 12s ease-in-out infinite 2s}
+@keyframes orbFloat{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(30px,-20px) scale(1.05)}66%{transform:translate(-20px,15px) scale(.95)}}
+
+.hero-badge{display:inline-flex;align-items:center;gap:8px;background:rgba(168,85,247,.08);border:1px solid rgba(168,85,247,.25);border-radius:100px;padding:6px 18px;font-family:'Space Mono',monospace;font-size:11px;color:var(--accent);letter-spacing:.1em;text-transform:uppercase;margin-bottom:20px;animation:fadeUp .6s ease both}
+.hero-badge .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);animation:pulse 2s infinite}
+.hero-program{margin-bottom:10px;font-family:'Space Mono',monospace;font-size:12px;color:var(--text2);letter-spacing:.08em;text-transform:uppercase;animation:fadeUp .6s .05s ease both}
+.presenter{display:flex;align-items:center;gap:14px;margin-bottom:24px;animation:fadeUp .6s .08s ease both;justify-content:center}
+.presenter-avatar{width:48px;height:48px;border-radius:50%;border:2px solid var(--accent);display:flex;align-items:center;justify-content:center;font-size:20px;background:linear-gradient(135deg,rgba(168,85,247,.15),rgba(6,182,212,.15))}
+.presenter-info{text-align:left}
+.presenter-name{font-size:15px;font-weight:700;color:var(--text)}
+.presenter-title{font-size:11px;color:var(--text2);font-family:'Space Mono',monospace}
+.hero h1{font-size:clamp(2.2rem,5.5vw,4.5rem);font-weight:800;line-height:1.1;letter-spacing:-.02em;animation:fadeUp .6s .1s ease both}
+.hero h1 .line1{display:block;color:#fff}
+[data-theme="light"] .hero h1 .line1{color:#1e293b}
+.hero h1 .line2{display:block;background:linear-gradient(90deg,var(--accent),var(--accent2),var(--accent3));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-size:200% auto;animation:fadeUp .6s .1s ease both,gradientShift 4s linear infinite}
+@keyframes gradientShift{0%{background-position:0% center}100%{background-position:200% center}}
+.hero-sub{margin-top:18px;max-width:750px;color:var(--text2);font-size:1.02rem;animation:fadeUp .6s .2s ease both}
+.hero-chips{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:28px;animation:fadeUp .6s .3s ease both}
+.chip{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:8px 16px;font-size:13px;color:var(--text3);display:flex;align-items:center;gap:6px;transition:border-color .3s,transform .3s;cursor:default}
+.chip:hover{border-color:var(--accent);transform:translateY(-2px)}
+.stats-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--border);border-radius:16px;overflow:hidden;animation:fadeUp .6s .35s ease both;max-width:720px;margin:36px auto 0}
+.stat-item{background:var(--surface);padding:20px;text-align:center;transition:background .3s}
+.stat-item:hover{background:var(--surface2)}
+.stat-num{font-family:'Space Mono',monospace;font-size:1.8rem;font-weight:700;color:var(--accent)}
+.stat-num.cyan{color:var(--accent2)}
+.stat-num.green{color:var(--accent3)}
+.stat-num.warn{color:var(--warn)}
+.stat-label{font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:.08em;margin-top:4px}
+.hero-cta{display:flex;gap:14px;margin-top:32px;animation:fadeUp .6s .4s ease both;flex-wrap:wrap;justify-content:center}
+.btn-primary{padding:12px 28px;border-radius:10px;border:none;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-family:'Sora',sans-serif;font-size:14px;font-weight:600;cursor:pointer;transition:all .3s;display:flex;align-items:center;gap:8px;box-shadow:0 4px 16px rgba(168,85,247,.2)}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(168,85,247,.3)}
+.btn-secondary{padding:12px 28px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,.03);color:var(--text3);font-family:'Sora',sans-serif;font-size:14px;font-weight:600;cursor:pointer;transition:all .3s;display:flex;align-items:center;gap:8px}
+.btn-secondary:hover{border-color:var(--accent);color:var(--accent)}
+.scroll-cue{margin-top:48px;display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--text2);font-size:12px;letter-spacing:.1em;animation:fadeUp .6s .5s ease both}
+.scroll-arrow{width:20px;height:20px;border-right:2px solid var(--text2);border-bottom:2px solid var(--text2);transform:rotate(45deg);animation:bounce 1.5s infinite}
+
+/* LAYOUT */
+.container{max-width:1100px;margin:0 auto;padding:0 24px;position:relative;z-index:1}
+section{padding:80px 0}
+.section-header{display:flex;align-items:center;gap:16px;margin-bottom:48px;position:relative}
+.section-header .tag{font-family:'Space Mono',monospace;font-size:11px;color:var(--accent);letter-spacing:.12em;text-transform:uppercase;background:rgba(168,85,247,.1);border:1px solid rgba(168,85,247,.25);border-radius:6px;padding:4px 12px;white-space:nowrap}
+.section-header h2{font-size:clamp(1.5rem,3vw,2.2rem);font-weight:700;color:var(--text)}
+.section-header .line{flex:1;height:1px;background:var(--border)}
+.bookmark-section-btn{background:none;border:none;color:var(--muted);font-size:16px;cursor:pointer;padding:6px;transition:all .2s;border-radius:6px}
+.bookmark-section-btn:hover,.bookmark-section-btn.bookmarked{color:var(--accent)}
+
+/* CONCEPT CARDS */
+.concept-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}
+.concept-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:28px;position:relative;overflow:hidden;transition:transform .3s,border-color .3s,box-shadow .3s;cursor:default}
+.concept-card:hover{transform:translateY(-4px);border-color:rgba(168,85,247,.35);box-shadow:0 8px 30px rgba(168,85,247,.08)}
+.concept-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.cc-ui::before{background:linear-gradient(90deg,var(--accent),transparent)}
+.cc-data::before{background:linear-gradient(90deg,var(--accent2),transparent)}
+.card-icon{font-size:1.8rem;margin-bottom:14px;display:inline-flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:14px}
+.cc-ui .card-icon{background:rgba(168,85,247,.08)}
+.cc-data .card-icon{background:rgba(6,182,212,.08)}
+.concept-card h3{font-size:1.1rem;font-weight:700;margin-bottom:8px;color:var(--text)}
+.concept-card p{color:var(--text2);font-size:13.5px;line-height:1.65}
+.card-table-name{margin-top:14px;font-family:'Space Mono',monospace;font-size:11px;color:var(--accent);background:rgba(168,85,247,.06);border:1px solid rgba(168,85,247,.15);border-radius:6px;padding:5px 10px;display:inline-block}
+.tag-list{display:flex;flex-wrap:wrap;gap:5px;margin-top:12px}
+.tag-item{background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:5px;padding:2px 8px;font-size:10px;color:var(--text2)}
+
+/* ANALOGY */
+.analogy-section{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:40px;position:relative;overflow:hidden}
+.analogy-section::before{content:'🍽️';position:absolute;top:20px;right:30px;font-size:4rem;opacity:.06}
+.analogy-title{font-size:1.1rem;font-weight:700;margin-bottom:6px;color:var(--text)}
+.analogy-subtitle{color:var(--text2);font-size:13px;margin-bottom:28px}
+.analogy-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.analogy-item{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:18px;text-align:center;transition:transform .3s,border-color .3s}
+.analogy-item:hover{transform:translateY(-3px);border-color:var(--accent)}
+.analogy-item .a-emoji{font-size:1.8rem;margin-bottom:8px}
+.analogy-item .a-real{font-family:'Space Mono',monospace;font-size:10px;color:var(--accent);margin-bottom:4px;text-transform:uppercase;letter-spacing:.08em}
+.analogy-item .a-label{font-size:13px;font-weight:600;margin-bottom:3px;color:var(--text)}
+.analogy-item .a-desc{font-size:12px;color:var(--text2);line-height:1.6}
+.analogy-flow{margin-top:20px;text-align:center;font-family:'Space Mono',monospace;font-size:11px;color:var(--text2);background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:12px}
+
+/* FLOW */
+.flow-section{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:40px}
+.flow-diagram{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0}
+.flow-node{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 16px;background:var(--bg);border:1px solid var(--border);border-radius:12px;min-width:100px;text-align:center;transition:all .3s;cursor:default}
+.flow-node:hover{border-color:var(--accent);box-shadow:0 0 18px rgba(168,85,247,.1);transform:translateY(-3px)}
+.flow-node .fn-icon{font-size:1.3rem}
+.flow-node .fn-label{font-size:9px;font-weight:700;color:var(--text);letter-spacing:.06em;text-transform:uppercase}
+.flow-node .fn-sub{font-size:9px;color:var(--text2)}
+.flow-arrow{display:flex;align-items:center;padding:0 4px;color:var(--accent);font-size:16px;animation:flowPulse 2s ease-in-out infinite}
+@keyframes flowPulse{0%,100%{opacity:.4}50%{opacity:1}}
+
+/* TABLE */
+.table-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.roles-table{width:100%;border-collapse:collapse;font-size:13px}
+.roles-table th{background:var(--surface2);padding:12px 18px;text-align:left;font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.08em;color:var(--text2);border-bottom:1px solid var(--border);text-transform:uppercase}
+.roles-table td{padding:12px 18px;border-bottom:1px solid var(--border);vertical-align:middle;color:var(--text3)}
+.roles-table tr:last-child td{border-bottom:none}
+.roles-table tr{transition:background .2s}
+.roles-table tr:hover td{background:rgba(255,255,255,.02)}
+
+/* TABS */
+.tab-container{margin-top:0}
+.tab-nav{display:flex;gap:4px;margin-bottom:20px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:4px;overflow-x:auto}
+.tab-btn{padding:10px 18px;border-radius:8px;border:none;background:none;color:var(--text2);font-family:'Space Mono',monospace;font-size:11px;cursor:pointer;transition:all .2s;white-space:nowrap}
+.tab-btn:hover{color:var(--text);background:rgba(255,255,255,.03)}
+.tab-btn.active{background:rgba(168,85,247,.1);color:var(--accent)}
+.tab-panel{display:none}
+.tab-panel.active{display:block;animation:fadeIn .3s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+/* CODE CARDS */
+.api-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px}
+.api-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden;transition:border-color .3s,box-shadow .3s}
+.api-card:hover{border-color:rgba(168,85,247,.4);box-shadow:0 4px 20px rgba(0,0,0,.3)}
+.api-card-header{padding:10px 18px;background:var(--surface2);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:6px}
+.api-card-header .dot-r{width:9px;height:9px;border-radius:50%;background:#ef4444}
+.api-card-header .dot-y{width:9px;height:9px;border-radius:50%;background:#f59e0b}
+.api-card-header .dot-g{width:9px;height:9px;border-radius:50%;background:#10b981}
+.api-card-header span{font-family:'Space Mono',monospace;font-size:11px;color:var(--text2);margin-left:6px}
+.api-card-header .copy-btn{margin-left:auto;background:rgba(255,255,255,.05);border:1px solid var(--border);color:var(--text2);font-size:10px;padding:3px 10px;border-radius:6px;cursor:pointer;font-family:'Space Mono',monospace;transition:all .2s}
+.api-card-header .copy-btn:hover{background:rgba(168,85,247,.1);color:var(--accent);border-color:var(--accent)}
+.api-card-header .copy-btn.copied{background:rgba(16,185,129,.1);color:var(--accent3);border-color:var(--accent3)}
+pre{padding:18px;font-family:'Space Mono',monospace;font-size:11.5px;line-height:1.9;color:#b0bec5;overflow-x:auto;margin:0}
+.kw{color:#c084fc}
+.fn{color:#22d3ee}
+.str{color:#34d399}
+.cm{color:#7c8ba0;font-style:italic}
+.num{color:#fbbf24}
+
+/* TIPS */
+.tips-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.tip-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;display:flex;gap:14px;align-items:flex-start;transition:border-color .3s,transform .3s}
+.tip-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.tip-num{font-family:'Space Mono',monospace;font-size:11px;font-weight:700;color:var(--accent);background:rgba(168,85,247,.08);border:1px solid rgba(168,85,247,.2);border-radius:8px;width:38px;height:38px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.tip-card h4{font-size:13px;font-weight:600;margin-bottom:4px;color:var(--text)}
+.tip-card p{font-size:12.5px;color:var(--text2);line-height:1.65}
+.mono-sm{font-family:'Space Mono',monospace;color:var(--accent);font-size:11px;background:rgba(168,85,247,.08);padding:1px 6px;border-radius:3px}
+
+/* DO / DONT */
+.dos-donts{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.do-box,.dont-box{border-radius:14px;padding:28px;border:1px solid}
+.do-box{background:rgba(16,185,129,.04);border-color:rgba(16,185,129,.25)}
+.dont-box{background:rgba(239,68,68,.04);border-color:rgba(239,68,68,.2)}
+.do-box h3{color:#34d399;font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:18px;font-family:'Space Mono',monospace}
+.dont-box h3{color:#f87171;font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:18px;font-family:'Space Mono',monospace}
+.practice-item{display:flex;gap:10px;align-items:flex-start;margin-bottom:12px;font-size:13.5px;color:var(--text3);padding:6px 10px;border-radius:8px;transition:background .2s}
+.practice-item:hover{background:rgba(255,255,255,.02)}
+.practice-item:last-child{margin-bottom:0}
+.practice-item .icon{font-size:13px;flex-shrink:0;margin-top:3px}
+
+/* QUIZ */
+.quiz-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;flex-wrap:wrap;gap:16px}
+.quiz-score{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 20px}
+.quiz-score-num{font-family:'Space Mono',monospace;font-size:1.4rem;font-weight:700;color:var(--accent3)}
+.quiz-score-label{font-size:11px;color:var(--text2)}
+.quiz-progress{margin-top:4px;height:3px;background:var(--border);border-radius:3px;overflow:hidden;width:100px}
+.quiz-progress-fill{height:100%;background:linear-gradient(90deg,var(--accent3),var(--accent));border-radius:3px;transition:width .3s}
+.quiz-reset{background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.25);color:#f87171;padding:8px 16px;border-radius:8px;font-family:'Space Mono',monospace;font-size:11px;cursor:pointer;transition:all .2s}
+.quiz-reset:hover{background:rgba(239,68,68,.15)}
+.quiz-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:20px}
+.quiz-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:24px;transition:border-color .3s}
+.quiz-card.answered{pointer-events:none}
+.quiz-card.answered-correct{border-color:rgba(16,185,129,.4)}
+.quiz-card.answered-wrong{border-color:rgba(239,68,68,.3)}
+.q-num{font-family:'Space Mono',monospace;font-size:10px;color:var(--accent);letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px}
+.q-difficulty{display:inline-block;font-size:9px;font-family:'Space Mono',monospace;padding:2px 8px;border-radius:4px;margin-left:8px}
+.q-easy{background:rgba(16,185,129,.12);color:#6ee7b7}
+.q-medium{background:rgba(245,158,11,.12);color:#fcd34d}
+.q-hard{background:rgba(239,68,68,.12);color:#fca5a5}
+.q-text{font-size:14.5px;font-weight:600;margin-bottom:14px;line-height:1.5;color:var(--text)}
+.quiz-options{display:flex;flex-direction:column;gap:8px}
+.quiz-option{padding:10px 14px;border-radius:8px;border:1px solid var(--border);background:var(--bg);font-size:13px;color:var(--text2);cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:10px}
+.quiz-option:hover{border-color:var(--accent);color:var(--text);background:rgba(168,85,247,.05)}
+.quiz-option.correct{border-color:var(--accent3);background:rgba(16,185,129,.1);color:#6ee7b7}
+.quiz-option.wrong{border-color:var(--danger);background:rgba(239,68,68,.08);color:#fca5a5}
+.opt-key{font-family:'Space Mono',monospace;font-size:11px;opacity:.7;width:18px;color:var(--text2)}
+.q-explanation{margin-top:12px;padding:12px 16px;background:rgba(168,85,247,.06);border:1px solid rgba(168,85,247,.15);border-radius:8px;font-size:12.5px;color:var(--text2);display:none;line-height:1.7}
+.q-explanation.show{display:block;animation:fadeIn .3s ease}
+.q-explanation strong{color:var(--text)}
+
+/* EXERCISE */
+.exercise-box{background:var(--surface);border:1px solid var(--border);border-radius:20px;overflow:hidden}
+.exercise-header{background:linear-gradient(135deg,rgba(168,85,247,.05),rgba(6,182,212,.05));padding:28px 32px;border-bottom:1px solid var(--border)}
+.exercise-header h3{font-size:1.1rem;font-weight:700;color:var(--text)}
+.exercise-header p{color:var(--text2);font-size:13px;margin-top:4px}
+.exercise-scenario{padding:20px 32px;border-bottom:1px solid var(--border);background:rgba(168,85,247,.03)}
+.exercise-scenario p{font-size:13.5px;color:var(--text2);line-height:1.7;font-style:italic}
+.exercise-tiers{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.tier{padding:24px;border-right:1px solid var(--border)}.tier:last-child{border-right:none}
+.tier-badge{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:4px 12px;border-radius:100px;margin-bottom:14px}
+.bronze{background:rgba(180,83,9,.15);color:#fbbf24;border:1px solid rgba(180,83,9,.3)}
+.silver{background:rgba(100,116,139,.15);color:#cbd5e1;border:1px solid rgba(100,116,139,.3)}
+.gold{background:rgba(250,204,21,.1);color:#fde68a;border:1px solid rgba(250,204,21,.25)}
+.bonus-badge{background:rgba(168,85,247,.1);color:#d8b4fe;border:1px solid rgba(168,85,247,.25)}
+.tier ul{list-style:none;display:flex;flex-direction:column;gap:8px}
+.tier ul li{font-size:12.5px;color:var(--text2);display:flex;gap:6px;align-items:flex-start;line-height:1.5}
+.tier ul li::before{content:'→';color:var(--accent);flex-shrink:0}
+.tier-check{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text2);cursor:pointer;padding:4px 0;user-select:none}
+.tier-check input[type="checkbox"]{appearance:none;-webkit-appearance:none;width:18px;height:18px;border:2px solid var(--border);border-radius:4px;background:var(--bg);cursor:pointer;flex-shrink:0;transition:all .2s;position:relative}
+.tier-check input[type="checkbox"]:checked{background:var(--accent3);border-color:var(--accent3)}
+.tier-check input[type="checkbox"]:checked::after{content:'✓';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:700}
+
+/* RELATED */
+.related-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.related-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;display:flex;align-items:center;gap:12px;transition:all .3s;cursor:default}
+.related-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.related-card .rc-icon{font-size:1.2rem;width:38px;height:38px;display:flex;align-items:center;justify-content:center;background:rgba(168,85,247,.08);border-radius:10px;flex-shrink:0}
+.related-card .rc-text{font-size:13px;font-weight:600;color:var(--text)}
+.related-card .rc-sub{font-size:10px;color:var(--text2)}
+.lp-label{font-family:'Space Mono',monospace;font-size:11px;color:var(--text2);letter-spacing:.08em;text-transform:uppercase;margin-bottom:12px}
+.lp-track{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lp-item{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:7px 14px;font-size:12px;color:var(--text2);transition:all .2s}
+.lp-item.current{background:rgba(168,85,247,.1);border-color:var(--accent);color:var(--accent);font-weight:600}
+.lp-item:hover{border-color:var(--accent2);color:var(--text)}
+.lp-arrow{color:var(--muted);font-size:13px}
+
+/* ALERTS */
+.alert-box{margin-top:16px;padding:14px 20px;border-radius:10px;font-size:13.5px;display:flex;align-items:center;gap:10px}
+.alert-warn{background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.2);color:#fcd34d}
+.alert-info{background:rgba(168,85,247,.06);border:1px solid rgba(168,85,247,.2);color:#d8b4fe}
+.alert-box code{background:rgba(255,255,255,.08);padding:2px 6px;border-radius:4px;font-family:'Space Mono',monospace;font-size:12px;color:var(--text3)}
+
+/* FOOTER */
+footer{border-top:1px solid var(--border);padding:60px 24px 40px;text-align:center;color:var(--text2);font-size:13px;position:relative;z-index:1}
+footer strong{color:var(--text)}
+.footer-links{display:flex;justify-content:center;gap:24px;margin-top:16px;flex-wrap:wrap}
+.footer-links a{color:var(--text2);text-decoration:none;font-size:12px;transition:color .2s}
+.footer-links a:hover{color:var(--accent)}
+.footer-brand{margin-top:20px;font-family:'Space Mono',monospace;font-size:16px;color:var(--accent);letter-spacing:.05em}
+
+.spacer-md{height:36px}
+@keyframes fadeUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+@keyframes bounce{0%,100%{transform:translateY(0) rotate(45deg)}50%{transform:translateY(6px) rotate(45deg)}}
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .6s ease,transform .6s ease}
+.reveal.visible{opacity:1;transform:translateY(0)}
+.divider{height:1px;background:var(--border);margin:0}
+
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--muted)}
+
+@media(max-width:900px){.flow-diagram{flex-direction:column}.flow-arrow{transform:rotate(90deg)}.dos-donts,.concept-grid{grid-template-columns:1fr}.exercise-tiers{grid-template-columns:1fr}.tier{border-right:none;border-bottom:1px solid var(--border)}.tier:last-child{border-bottom:none}.stats-bar{grid-template-columns:repeat(2,1fr)}.float-nav{display:none}.toolbar-topic{display:none}.notes-panel,.bookmarks-panel{width:300px}}
+@media(max-width:600px){.quiz-grid,.tips-grid,.api-grid{grid-template-columns:1fr}.hero h1{font-size:2rem}.presenter{flex-direction:column}}
+@media print{.toolbar,.float-nav,.back-to-top,.toast-container,.notes-panel,.bookmarks-panel,.search-overlay,.hero-cta,.scroll-cue,.hero-orb,.quiz-reset,.bp-export,.tb-btn,.bookmark-section-btn,.copy-btn{display:none!important}body,body::before{background:#fff!important;color:#1e293b!important}body::before{display:none!important}.progress-bar{display:none!important}.reveal{opacity:1!important;transform:none!important}section{padding:30px 0!important;page-break-inside:avoid}.hero{min-height:auto!important;padding:40px 0!important}.concept-card,.analogy-section,.tip-card,.quiz-card,.table-wrap,.api-card,.exercise-box,.do-box,.dont-box,.related-card,.alert-box{background:#fff!important;border:1px solid #e2e8f0!important;box-shadow:none!important;break-inside:avoid}pre{background:#f8fafc!important;border:1px solid #e2e8f0!important;color:#334155!important}.q-explanation{display:block!important;background:#f0fdf4!important;border:1px solid #bbf7d0!important;color:#166534!important}.tab-panel{display:block!important;margin-bottom:16px!important}.tab-nav{display:none!important}.hero h1 .line1{color:#0f172a!important}.hero h1 .line2{-webkit-text-fill-color:#0f172a!important;background:none!important}.concept-grid,.tips-grid,.quiz-grid,.related-grid,.dos-donts{display:block!important}.concept-card,.tip-card,.quiz-card,.related-card,.do-box,.dont-box{margin-bottom:12px!important;break-inside:avoid}.exercise-tiers{display:block!important}.tier{border-right:none!important;border-bottom:1px solid #e2e8f0!important;padding:16px!important}.tier-check input[type="checkbox"]{appearance:auto!important;-webkit-appearance:auto!important}}
+</style>
+</head>
+<body>
+<div class="progress-bar" id="progressBar"></div>
+<div class="toolbar"><div class="toolbar-left"><div class="toolbar-brand">SN Xpert</div><div class="toolbar-sep"></div><div class="toolbar-topic">Week 3 — Administrator Level Setup</div></div><div class="toolbar-right"><button class="tb-btn" id="searchBtn" title="Search (Ctrl+K)"><span class="ico"><svg viewBox="0 0 24 24"><path d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span></button><button class="tb-btn" id="notesBtn" title="Notes (Ctrl+N)"><span class="ico"><svg viewBox="0 0 24 24"><path d="M19 3H5a2 2 0 0 0-2 2v14l4-4h12a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2z"/></svg></span></button><button class="tb-btn" id="bookmarksBtn" title="Bookmarks" style="position:relative"><span class="ico"><svg viewBox="0 0 24 24"><path d="M5 3h14a1 1 0 0 1 1 1v17l-8-4-8 4V4a1 1 0 0 1 1-1z"/></svg></span><span class="tb-bookmark-count" id="bmCount">0</span></button><button class="tb-btn" id="themeBtn" title="Toggle Theme"><span class="ico" id="themeIcon"><svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 1 0 9.79 9.79z"/></svg></span></button><button class="tb-btn" id="fontUpBtn" title="Font +"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></span></button><button class="tb-btn" id="fontDownBtn" title="Font −"><span class="ico"><svg viewBox="0 0 24 24"><path d="M5 12h14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></span></button><button class="tb-btn" id="printBtn" title="Print"><span class="ico"><svg viewBox="0 0 24 24"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span></button></div></div>
+
+<div class="search-overlay" id="searchOverlay"><div class="search-box"><div class="search-input-wrap"><span class="ico"><svg viewBox="0 0 24 24"><path d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><input type="text" class="search-input" id="searchInput" placeholder="Search policies, APIs, tips..." autocomplete="off"><span class="kbd">ESC</span></div><div class="search-results" id="searchResults"></div><div class="search-hint"><kbd class="kbd">Ctrl</kbd>+<kbd class="kbd">K</kbd> to search</div></div></div>
+
+<div class="notes-panel" id="notesPanel"><div class="np-header"><h3>📝 My Notes</h3><button class="np-close" onclick="toggleNotes()">✕</button></div><div class="np-body"><textarea class="np-textarea" id="notesTextarea" placeholder="Notes on UI & Data Policies...&#10;Auto-saved."></textarea></div><div class="np-footer"><button class="np-save" onclick="saveNotes()">💾 Save</button><button class="np-clear" onclick="clearNotes()">🗑 Clear</button></div></div>
+
+<div class="bookmarks-panel" id="bookmarksPanel"><div class="bp-header"><h3>🔖 Bookmarks</h3><button class="bp-close" onclick="toggleBookmarks()">✕</button></div><div class="bp-list" id="bookmarksList"><div class="bp-empty">No bookmarks yet.</div></div><div class="bp-export"><button onclick="exportBookmarks()">📥 Export</button></div></div>
+
+<nav class="float-nav" id="floatNav"><a href="#hero" data-section="hero"><span class="nav-tip">Home</span></a><a href="#concepts" data-section="concepts"><span class="nav-tip">Concepts</span></a><a href="#analogy" data-section="analogy"><span class="nav-tip">Analogy</span></a><a href="#architecture" data-section="architecture"><span class="nav-tip">Lifecycle</span></a><a href="#compare" data-section="compare"><span class="nav-tip">Compare</span></a><a href="#scripts" data-section="scripts"><span class="nav-tip">APIs</span></a><a href="#tips" data-section="tips"><span class="nav-tip">Tips</span></a><a href="#practices" data-section="practices"><span class="nav-tip">Practices</span></a><a href="#quiz" data-section="quiz"><span class="nav-tip">Quiz</span></a><a href="#exercise" data-section="exercise"><span class="nav-tip">Exercise</span></a></nav>
+
+<button class="back-to-top" id="backToTop" onclick="window.scrollTo({top:0})">↑</button>
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ═══ HERO ═══ -->
+<section class="hero" id="hero"><div class="hero-orb orb1"></div><div class="hero-orb orb2"></div><div class="hero-orb orb3"></div>
+<div class="hero-badge"><span class="dot"></span>SN Xpert — Week 3</div>
+<div class="hero-program">Pro ServiceNow Developer Weekend Mentorship Program</div>
+<div class="presenter"><div class="presenter-avatar">⚡</div><div class="presenter-info"><div class="presenter-name">Prasad Shelar</div><div class="presenter-title">ServiceNow Sr Developer & Mentor</div></div></div>
+<h1><span class="line1">Form Control & Data Integrity</span><span class="line2">UI Policies & Data Policies</span></h1>
+<p class="hero-sub">UI Policies control what users see on the form. Data Policies control what the system accepts from any channel. Master both to build applications that are smart AND bulletproof.</p>
+<div class="hero-chips"><div class="chip">⚡ UI Policies</div><div class="chip">🛡 Data Policies</div><div class="chip">📋 Mandatory</div><div class="chip">🔒 Read-only</div><div class="chip">👁 Visible</div><div class="chip">🔌 API Enforcement</div></div>
+<div class="stats-bar"><div class="stat-item"><div class="stat-num" data-target="2">0</div><div class="stat-label">Policy Types</div></div><div class="stat-item"><div class="stat-num cyan" data-target="10">0</div><div class="stat-label">Pro Tips</div></div><div class="stat-item"><div class="stat-num green" data-target="5">0</div><div class="stat-label">Quiz Qs</div></div><div class="stat-item"><div class="stat-num warn" data-target="3">0</div><div class="stat-label">Practicals</div></div></div>
+<div class="hero-cta"><button class="btn-primary" onclick="document.getElementById('concepts').scrollIntoView({behavior:'smooth'})">▶ Start Learning</button><button class="btn-secondary" onclick="document.getElementById('quiz').scrollIntoView({behavior:'smooth'})">🧠 Jump to Quiz</button></div>
+<div class="scroll-cue"><span>SCROLL TO EXPLORE</span><div class="scroll-arrow"></div></div>
+</section>
+
+<!-- ═══ CONCEPTS ═══ -->
+<section id="concepts"><div class="container">
+<div class="section-header reveal"><span class="tag">01 — Core Concepts</span><h2>Two Policies, Two Purposes</h2><div class="line"></div><button class="bookmark-section-btn" data-bm-href="#concepts" onclick="toggleBookmarkSection(this,'Core Concepts','#concepts')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M5 3h14a1 1 0 0 1 1 1v17l-8-4-8 4V4a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span></button></div>
+<div class="concept-grid">
+<div class="concept-card cc-ui reveal"><div class="card-icon">⚡</div><h3>UI Policies</h3><p>Dynamically control form behavior <strong>in the browser</strong>. Make fields mandatory, read-only, or visible/hidden based on conditions — no JavaScript needed. Only runs when users interact with forms.</p><div class="tag-list"><span class="tag-item">mandatory</span><span class="tag-item">read-only</span><span class="tag-item">visible</span><span class="tag-item">client-side</span></div><div class="card-table-name">sys_ui_policy</div></div>
+<div class="concept-card cc-data reveal"><div class="card-icon">🛡</div><h3>Data Policies</h3><p>Enforce data validation on the <strong>server side</strong>. Works across UI forms, REST API, Import Sets, and all integrations. The last line of defense for data integrity regardless of entry point.</p><div class="tag-list"><span class="tag-item">server-side</span><span class="tag-item">API</span><span class="tag-item">import sets</span><span class="tag-item">mandatory</span></div><div class="card-table-name">sys_data_policy2</div></div>
+</div></div></section>
+<div class="divider"></div>
+
+<!-- ═══ ANALOGY ═══ -->
+<section id="analogy"><div class="container">
+<div class="section-header reveal"><span class="tag">02 — Analogy</span><h2>The Restaurant Model</h2><div class="line"></div><button class="bookmark-section-btn" data-bm-href="#analogy" onclick="toggleBookmarkSection(this,'Restaurant Analogy','#analogy')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M5 3h14a1 1 0 0 1 1 1v17l-8-4-8 4V4a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span></button></div>
+<div class="analogy-section reveal">
+<div class="analogy-title">🍽️ Think of a Restaurant Ordering System</div>
+<div class="analogy-subtitle">Two layers of validation — front of house and kitchen</div>
+<div class="analogy-grid">
+<div class="analogy-item"><div class="a-emoji">🧑‍🍳</div><div class="a-real">UI Policy</div><div class="a-label">The Waiter</div><div class="a-desc">"You must choose a drink with your meal." Guides the customer at the table — but only works face-to-face.</div></div>
+<div class="analogy-item"><div class="a-emoji">🍳</div><div class="a-real">Data Policy</div><div class="a-label">The Kitchen Rule</div><div class="a-desc">"No order processed without a drink." Even if the waiter forgets or a phone order skips the waiter, the kitchen blocks it.</div></div>
+</div>
+<div class="analogy-flow">UI Policy = Waiter guidance (client-side) · Data Policy = Kitchen enforcement (server-side) · Both needed for reliable service</div>
+</div></div></section>
+<div class="divider"></div>
+
+<!-- ═══ LIFECYCLE ═══ -->
+<section id="architecture"><div class="container">
+<div class="section-header reveal"><span class="tag">03 — Lifecycle</span><h2>Execution Order</h2><div class="line"></div><button class="bookmark-section-btn" data-bm-href="#architecture" onclick="toggleBookmarkSection(this,'Lifecycle','#architecture')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M5 3h14a1 1 0 0 1 1 1v17l-8-4-8 4V4a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span></button></div>
+<div class="flow-section reveal">
+<div class="flow-diagram">
+<div class="flow-node"><span class="fn-icon">📋</span><span class="fn-label">Form Load</span><span class="fn-sub">HTML renders</span></div><div class="flow-arrow">→</div>
+<div class="flow-node"><span class="fn-icon">📜</span><span class="fn-label">onLoad</span><span class="fn-sub">Client Scripts</span></div><div class="flow-arrow">→</div>
+<div class="flow-node" style="border-color:rgba(168,85,247,.4)"><span class="fn-icon">⚡</span><span class="fn-label">UI Policies</span><span class="fn-sub">Client-side</span></div><div class="flow-arrow">→</div>
+<div class="flow-node"><span class="fn-icon">👤</span><span class="fn-label">User Edits</span><span class="fn-sub">Field changes</span></div><div class="flow-arrow">→</div>
+<div class="flow-node"><span class="fn-icon">💾</span><span class="fn-label">Submit</span><span class="fn-sub">onSubmit scripts</span></div><div class="flow-arrow">→</div>
+<div class="flow-node" style="border-color:rgba(6,182,212,.4)"><span class="fn-icon">🛡</span><span class="fn-label">Data Policy</span><span class="fn-sub">Server-side</span></div><div class="flow-arrow">→</div>
+<div class="flow-node"><span class="fn-icon">⚙️</span><span class="fn-label">Biz Rules</span><span class="fn-sub">Server logic</span></div>
+</div></div>
+<div class="alert-box alert-info reveal" style="margin-top:20px">📌 <strong>Key:</strong> UI Policies run in the browser (client). Data Policies run on the server. Even if a user bypasses the form (via API or import), Data Policies still enforce validation rules.</div>
+</div></section>
+<div class="divider"></div>
+
+<!-- ═══ COMPARISON ═══ -->
+<section id="compare"><div class="container">
+<div class="section-header reveal"><span class="tag">04 — Comparison</span><h2>UI Policy vs Data Policy</h2><div class="line"></div><button class="bookmark-section-btn" data-bm-href="#compare" onclick="toggleBookmarkSection(this,'Comparison','#compare')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M5 3h14a1 1 0 0 1 1 1v17l-8-4-8 4V4a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span></button></div>
+<div class="table-wrap reveal"><table class="roles-table">
+<thead><tr><th>Feature</th><th>⚡ UI Policy</th><th>🛡 Data Policy</th></tr></thead>
+<tbody>
+<tr><td><strong>Execution</strong></td><td>Client-side (browser)</td><td>Server-side</td></tr>
+<tr><td><strong>Applies to forms</strong></td><td>✅ Yes</td><td>✅ Yes</td></tr>
+<tr><td><strong>Applies to REST API</strong></td><td>❌ No</td><td>✅ Yes</td></tr>
+<tr><td><strong>Applies to Import Sets</strong></td><td>❌ No</td><td>✅ Yes</td></tr>
+<tr><td><strong>Mandatory fields</strong></td><td>✅ Yes</td><td>✅ Yes</td></tr>
+<tr><td><strong>Read-only fields</strong></td><td>✅ Yes</td><td>✅ Yes</td></tr>
+<tr><td><strong>Show/Hide fields</strong></td><td>✅ Yes</td><td>❌ No</td></tr>
+<tr><td><strong>Reverse if false</strong></td><td>✅ Yes</td><td>N/A</td></tr>
+<tr><td><strong>Primary purpose</strong></td><td><strong>User experience</strong></td><td><strong>Data integrity</strong></td></tr>
+<tr><td><strong>Table</strong></td><td><code>sys_ui_policy</code></td><td><code>sys_data_policy2</code></td></tr>
+</tbody></table></div>
+<div class="alert-box alert-warn reveal">⚠️ <strong>Critical Rule:</strong> UI Policies guide users. Data Policies protect data. Use <strong>both together</strong> for bulletproof applications. Never rely on just one.</div>
+</div></section>
+<div class="divider"></div>
+
+<!-- ═══ APIs ═══ -->
+<section id="scripts"><div class="container">
+<div class="section-header reveal"><span class="tag">05 — APIs</span><h2>GlideForm Reference</h2><div class="line"></div><button class="bookmark-section-btn" data-bm-href="#scripts" onclick="toggleBookmarkSection(this,'API Reference','#scripts')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M5 3h14a1 1 0 0 1 1 1v17l-8-4-8 4V4a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span></button></div>
+<div class="tab-container reveal">
+<div class="tab-nav"><button class="tab-btn active" onclick="switchTab(event,'tab-ui')">UI Policy APIs</button><button class="tab-btn" onclick="switchTab(event,'tab-data')">Data Policy Behavior</button></div>
+<div class="tab-panel active" id="tab-ui"><div class="api-grid">
+<div class="api-card"><div class="api-card-header"><div class="dot-r"></div><div class="dot-y"></div><div class="dot-g"></div><span>ui-policy-apis.js</span><button class="copy-btn" onclick="copyCode(this)">COPY</button></div>
+<pre><span class="cm">// Make field mandatory</span>
+g_form.<span class="fn">setMandatory</span>(<span class="str">'priority'</span>, <span class="kw">true</span>);
+
+<span class="cm">// Hide a field</span>
+g_form.<span class="fn">setVisible</span>(<span class="str">'impact'</span>, <span class="kw">false</span>);
+
+<span class="cm">// Make field read-only</span>
+g_form.<span class="fn">setReadOnly</span>(<span class="str">'priority'</span>, <span class="kw">true</span>);
+
+<span class="cm">// Set field value</span>
+g_form.<span class="fn">setValue</span>(<span class="str">'urgency'</span>, <span class="str">'1'</span>);
+
+<span class="cm">// Show field-level message</span>
+g_form.<span class="fn">showFieldMsg</span>(<span class="str">'caller_id'</span>,
+  <span class="str">'Required for P1'</span>, <span class="str">'error'</span>);</pre></div>
+</div></div>
+<div class="tab-panel" id="tab-data"><div class="api-grid">
+<div class="api-card"><div class="api-card-header"><div class="dot-r"></div><div class="dot-y"></div><div class="dot-g"></div><span>data-policy-test.js</span><button class="copy-btn" onclick="copyCode(this)">COPY</button></div>
+<pre><span class="cm">// Server-side: Data Policy blocks this</span>
+<span class="kw">var</span> gr = <span class="kw">new</span> <span class="fn">GlideRecord</span>(<span class="str">'incident'</span>);
+gr.<span class="fn">initialize</span>();
+gr.short_description = <span class="str">'Test'</span>;
+<span class="cm">// Missing caller_id → Data Policy rejects</span>
+gr.<span class="fn">insert</span>();
+<span class="cm">// Returns null if mandatory field empty</span>
+
+<span class="cm">// REST API also blocked:</span>
+<span class="cm">// POST /api/now/table/incident</span>
+<span class="cm">// { "short_description": "Test" }</span>
+<span class="cm">// → 400 Bad Request (mandatory missing)</span></pre></div>
+</div></div>
+</div></div></section>
+<div class="divider"></div>
+
+<!-- ═══ TIPS ═══ -->
+<section id="tips"><div class="container">
+<div class="section-header reveal"><span class="tag">06 — Pro Tips</span><h2>Policy Tips by Prasad Shelar</h2><div class="line"></div><button class="bookmark-section-btn" data-bm-href="#tips" onclick="toggleBookmarkSection(this,'Pro Tips','#tips')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M5 3h14a1 1 0 0 1 1 1v17l-8-4-8 4V4a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span></button></div>
+<div class="tips-grid">
+<div class="tip-card reveal"><div class="tip-num">01</div><div><h4>UI Policy Before Client Script</h4><p>Always try UI Policies first. No code needed, faster to maintain, easier to debug than JavaScript.</p></div></div>
+<div class="tip-card reveal"><div class="tip-num">02</div><div><h4>Always Enable "Reverse if false"</h4><p>Without it, fields stay hidden or mandatory even when the condition changes back. CSA exam favorite!</p></div></div>
+<div class="tip-card reveal"><div class="tip-num">03</div><div><h4>Data Policies for Integrations</h4><p>REST APIs, Import Sets, and background scripts bypass UI Policies. Only Data Policies protect those channels.</p></div></div>
+<div class="tip-card reveal"><div class="tip-num">04</div><div><h4>Combine Both Policies</h4><p>UI Policy provides user guidance on the form. Data Policy enforces rules on the server. Together they are bulletproof.</p></div></div>
+<div class="tip-card reveal"><div class="tip-num">05</div><div><h4>Use the Order Field</h4><p>Multiple UI Policies on the same table execute in ascending order. Control the sequence to avoid unexpected conflicts.</p></div></div>
+<div class="tip-card reveal"><div class="tip-num">06</div><div><h4>Test via Impersonation</h4><p>Admin users bypass many UI restrictions. Always impersonate a regular user to verify your policies work correctly.</p></div></div>
+<div class="tip-card reveal"><div class="tip-num">07</div><div><h4>Avoid Duplicate Policies</h4><p>Consolidate conditions into a single policy instead of creating multiple overlapping ones that may conflict.</p></div></div>
+<div class="tip-card reveal"><div class="tip-num">08</div><div><h4>Minimize UI Policy Scripts</h4><p>Prefer the built-in condition builder. Only enable <span class="mono-sm">Run scripts</span> when absolutely necessary for complex logic.</p></div></div>
+<div class="tip-card reveal"><div class="tip-num">09</div><div><h4>Debug with Session Debug</h4><p>Enable <span class="mono-sm">System Diagnostics → Session Debug → Client Scripts</span> to trace exactly which policies execute and when.</p></div></div>
+<div class="tip-card reveal"><div class="tip-num">10</div><div><h4>Document Every Policy</h4><p>Large instances have hundreds of policies. Clear naming and detailed description fields are essential for maintainability.</p></div></div>
+</div></div></section>
+<div class="divider"></div>
+
+<!-- ═══ PRACTICES ═══ -->
+<section id="practices"><div class="container">
+<div class="section-header reveal"><span class="tag">07 — Best Practices</span><h2>Do's & Don'ts</h2><div class="line"></div><button class="bookmark-section-btn" data-bm-href="#practices" onclick="toggleBookmarkSection(this,'Best Practices','#practices')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M5 3h14a1 1 0 0 1 1 1v17l-8-4-8 4V4a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span></button></div>
+<div class="dos-donts">
+<div class="do-box reveal"><h3>✅ Best Practices</h3>
+<div class="practice-item"><span class="icon">✅</span><p>Use <strong>UI Policies</strong> before writing Client Scripts</p></div>
+<div class="practice-item"><span class="icon">✅</span><p>Always enable <strong>Reverse if false</strong></p></div>
+<div class="practice-item"><span class="icon">✅</span><p>Keep conditions <strong>simple and clear</strong></p></div>
+<div class="practice-item"><span class="icon">✅</span><p>Use <strong>Data Policies</strong> for server-side validation</p></div>
+<div class="practice-item"><span class="icon">✅</span><p>Name clearly: <span class="mono-sm">Incident_Priority_Mandatory_Impact_High</span></p></div>
+<div class="practice-item"><span class="icon">✅</span><p>Test with <strong>multiple user roles</strong></p></div>
+<div class="practice-item"><span class="icon">✅</span><p>Avoid <strong>conflicting</strong> policies on the same field</p></div>
+<div class="practice-item"><span class="icon">✅</span><p><strong>Document</strong> every policy's purpose in description</p></div>
+</div>
+<div class="dont-box reveal"><h3>❌ Common Mistakes</h3>
+<div class="practice-item"><span class="icon">❌</span><p>Using <strong>Client Scripts</strong> for simple mandatory fields</p></div>
+<div class="practice-item"><span class="icon">❌</span><p>Using <strong>only UI Policies</strong> — APIs bypass them entirely</p></div>
+<div class="practice-item"><span class="icon">❌</span><p>Forgetting <strong>Reverse if false</strong> — fields stay stuck</p></div>
+<div class="practice-item"><span class="icon">❌</span><p>Creating <strong>too many policies</strong> — slows down forms</p></div>
+<div class="practice-item"><span class="icon">❌</span><p>Not testing <strong>integration channels</strong> (API, imports)</p></div>
+<div class="practice-item"><span class="icon">❌</span><p><strong>Hardcoding logic</strong> in scripts instead of using config</p></div>
+</div></div></div></section>
+<div class="divider"></div>
+
+<!-- ═══ QUIZ ═══ -->
+<section id="quiz"><div class="container">
+<div class="section-header reveal"><span class="tag">08 — Quiz</span><h2>Test Yourself</h2><div class="line"></div><button class="bookmark-section-btn" data-bm-href="#quiz" onclick="toggleBookmarkSection(this,'Quiz','#quiz')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M5 3h14a1 1 0 0 1 1 1v17l-8-4-8 4V4a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span></button></div>
+<div class="quiz-header reveal"><div class="quiz-score"><div><div class="quiz-score-num" id="quizScoreNum">0/5</div><div class="quiz-score-label">Score</div><div class="quiz-progress"><div class="quiz-progress-fill" id="quizProgressFill" style="width:0%"></div></div></div></div><button class="quiz-reset" onclick="resetQuiz()">↻ RESET</button></div>
+<div class="quiz-grid">
+<!-- Q1 B=1 -->
+<div class="quiz-card reveal" id="q1"><div class="q-num">Q01 <span class="q-difficulty q-easy">Easy</span></div><div class="q-text">UI Policies run on:</div><div class="quiz-options" data-answer="1"><div class="quiz-option" onclick="answerQuiz(this)"><span class="opt-key">A</span> Server</div><div class="quiz-option" onclick="answerQuiz(this)"><span class="opt-key">B</span> Client (browser)</div><div class="quiz-option" onclick="answerQuiz(this)"><span class="opt-key">C</span> Database</div><div class="quiz-option" onclick="answerQuiz(this)"><span class="opt-key">D</span> Workflow</div></div><div class="q-explanation" id="q1-exp"><strong>✅ B</strong> — UI Policies execute in the user's browser (client-side). They do not protect API or import channels.</div></div>
+<!-- Q2 C=2 -->
+<div class="quiz-card reveal" id="q2"><div class="q-num">Q02 <span class="q-difficulty q-easy">Easy</span></div><div class="q-text">Which policy works for REST APIs?</div><div class="quiz-options" data-answer="2"><div class="quiz-option" onclick="answerQuiz(this)"><span class="opt-key">A</span> UI Policy</div><div class="quiz-option" onclick="answerQuiz(this)"><span class="opt-key">B</span> Client Script</div><div class="quiz-option" onclick="answerQuiz(this)"><span class="opt-key">C</span> Data Policy</div><div class="quiz-option" onclick="answerQuiz(this)"><span class="opt-key">D</span> UI Action</div></div><div class="q-explanation" id="q2-exp"><strong>✅ C</strong> — Data Policies run server-side and enforce rules on forms, APIs, Import Sets, and all integrations.</div></div>
+<!-- Q3 B=1 -->
+<div class="quiz-card reveal" id="q3"><div class="q-num">Q03 <span class="q-difficulty q-medium">Medium</span></div><div class="q-text">True or False: UI Policies work during Import Sets.</div><div class="quiz-options" data-answer="1"><div class="quiz-option" onclick="answerQuiz(this)"><span class="opt-key">A</span> True</div><div class="quiz-option" onclick="answerQuiz(this)"><span class="opt-key">B</span> False</div></div><div class="q-explanation" id="q3-exp"><strong>✅ B (False)</strong> — UI Policies only run in the browser. Import Sets go directly to the server, bypassing all client-side logic.</div></div>
+<!-- Q4 A=0 -->
+<div class="quiz-card reveal" id="q4"><div class="q-num">Q04 <span class="q-difficulty q-medium">Medium</span></div><div class="q-text">Which setting reverses UI Policy behavior when condition is no longer met?</div><div class="quiz-options" data-answer="0"><div class="quiz-option" onclick="answerQuiz(this)"><span class="opt-key">A</span> Reverse if false</div><div class="quiz-option" onclick="answerQuiz(this)"><span class="opt-key">B</span> On Load</div><div class="quiz-option" onclick="answerQuiz(this)"><span class="opt-key">C</span> Mandatory</div><div class="quiz-option" onclick="answerQuiz(this)"><span class="opt-key">D</span> Condition</div></div><div class="q-explanation" id="q4-exp"><strong>✅ A</strong> — "Reverse if false" automatically undoes UI Policy actions when the condition is no longer true. Essential for clean form behavior.</div></div>
+<!-- Q5 D=3 -->
+<div class="quiz-card reveal" id="q5"><div class="q-num">Q05 <span class="q-difficulty q-hard">Hard</span></div><div class="q-text">An Incident is created via REST API without caller_id. Which mechanism blocks it?</div><div class="quiz-options" data-answer="3"><div class="quiz-option" onclick="answerQuiz(this)"><span class="opt-key">A</span> UI Policy</div><div class="quiz-option" onclick="answerQuiz(this)"><span class="opt-key">B</span> Client Script</div><div class="quiz-option" onclick="answerQuiz(this)"><span class="opt-key">C</span> UI Action</div><div class="quiz-option" onclick="answerQuiz(this)"><span class="opt-key">D</span> Data Policy</div></div><div class="q-explanation" id="q5-exp"><strong>✅ D</strong> — Only Data Policies enforce server-side validation. UI Policies, Client Scripts, and UI Actions only run in the browser and are completely bypassed by API calls.</div></div>
+</div></div></section>
+<div class="divider"></div>
+
+<!-- ═══ EXERCISE ═══ -->
+<section id="exercise"><div class="container">
+<div class="section-header reveal"><span class="tag">09 — Lab</span><h2>Practical Exercise</h2><div class="line"></div><button class="bookmark-section-btn" data-bm-href="#exercise" onclick="toggleBookmarkSection(this,'Exercise','#exercise')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M5 3h14a1 1 0 0 1 1 1v17l-8-4-8 4V4a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span></button></div>
+<div class="exercise-box reveal">
+<div class="exercise-header"><h3>🏢 ACME Corp — Dynamic Form & Data Integrity</h3><p>Build bulletproof Incident form policies — by Prasad Shelar</p></div>
+<div class="exercise-scenario"><p>"You are a ServiceNow developer at ACME Corp. Your manager says: <em>'Our forms let bad data through, and API integrations bypass all our form validation. Fix both problems — make the forms smart and the data bulletproof.'</em>"</p></div>
+<div class="exercise-tiers">
+<div class="tier"><span class="tier-badge bronze">🥉 Bronze</span>
+<ul><li>Priority mandatory when Impact = High</li><li>Hide Resolution fields unless State = Resolved</li><li>Test with user impersonation</li></ul>
+<div style="margin-top:14px;display:flex;flex-direction:column;gap:5px">
+<label class="tier-check"><input type="checkbox" onchange="updateProgress()"> Priority UI Policy</label>
+<label class="tier-check"><input type="checkbox" onchange="updateProgress()"> Resolution visibility</label>
+<label class="tier-check"><input type="checkbox" onchange="updateProgress()"> Impersonation tested</label>
+</div></div>
+<div class="tier"><span class="tier-badge silver">🥈 Silver</span>
+<ul><li>Caller always mandatory (Data Policy)</li><li>Vendor visible when Category = Procurement</li><li>Test Data Policy via REST API</li></ul>
+<div style="margin-top:14px;display:flex;flex-direction:column;gap:5px">
+<label class="tier-check"><input type="checkbox" onchange="updateProgress()"> Caller Data Policy</label>
+<label class="tier-check"><input type="checkbox" onchange="updateProgress()"> Vendor UI Policy</label>
+<label class="tier-check"><input type="checkbox" onchange="updateProgress()"> REST API tested</label>
+</div></div>
+<div class="tier"><span class="tier-badge gold">🥇 Gold</span>
+<ul><li>Combine UI + Data Policy for vendor mandatory</li><li>onChange: auto-set urgency from impact</li><li>Verify Import Set validation</li></ul>
+<div style="margin-top:14px;display:flex;flex-direction:column;gap:5px">
+<label class="tier-check"><input type="checkbox" onchange="updateProgress()"> Combined policies</label>
+<label class="tier-check"><input type="checkbox" onchange="updateProgress()"> onChange script</label>
+<label class="tier-check"><input type="checkbox" onchange="updateProgress()"> Import tested</label>
+</div></div>
+<div class="tier"><span class="tier-badge bonus-badge">⭐ Bonus</span>
+<ul><li>Create "Escalate Incident" UI Action</li><li>Data Policy for short_description min length</li><li>Document all policies with descriptions</li></ul>
+<div style="margin-top:14px;display:flex;flex-direction:column;gap:5px">
+<label class="tier-check"><input type="checkbox" onchange="updateProgress()"> UI Action created</label>
+<label class="tier-check"><input type="checkbox" onchange="updateProgress()"> Documented</label>
+</div></div>
+</div></div>
+<div class="alert-box alert-info reveal" style="margin-top:16px">📊 Progress: <strong><span id="exProgress">0</span>/<span id="exTotal">0</span></strong> tasks completed</div>
+</div></section>
+<div class="divider"></div>
+
+<!-- ═══ RELATED ═══ -->
+<section id="related"><div class="container">
+<div class="section-header reveal"><span class="tag">10 — Next Steps</span><h2>Related Topics</h2><div class="line"></div></div>
+<div class="related-grid reveal">
+<div class="related-card"><div class="rc-icon">📋</div><div><div class="rc-text">Forms & Lists</div><div class="rc-sub">Layout configuration</div></div></div>
+<div class="related-card"><div class="rc-icon">📜</div><div><div class="rc-text">Client Scripts</div><div class="rc-sub">Advanced UI logic</div></div></div>
+<div class="related-card"><div class="rc-icon">⚙️</div><div><div class="rc-text">Business Rules</div><div class="rc-sub">Server automation</div></div></div>
+<div class="related-card"><div class="rc-icon">🛡</div><div><div class="rc-text">ACLs</div><div class="rc-sub">Access control</div></div></div>
+<div class="related-card"><div class="rc-icon">📖</div><div><div class="rc-text">Dictionary</div><div class="rc-sub">Field definitions</div></div></div>
+<div class="related-card"><div class="rc-icon">🔌</div><div><div class="rc-text">REST API</div><div class="rc-sub">Integration testing</div></div></div>
+<div class="related-card"><div class="rc-icon">📥</div><div><div class="rc-text">Import Sets</div><div class="rc-sub">Data import</div></div></div>
+<div class="related-card"><div class="rc-icon">🔄</div><div><div class="rc-text">Flow Designer</div><div class="rc-sub">Visual automation</div></div></div>
+</div>
+<div style="margin-top:32px" class="reveal">
+<div class="lp-label">📍 Learning Path</div>
+<div class="lp-track">
+<div class="lp-item">Tables & Fields</div><span class="lp-arrow">→</span>
+<div class="lp-item">Users & Roles</div><span class="lp-arrow">→</span>
+<div class="lp-item">ACLs</div><span class="lp-arrow">→</span>
+<div class="lp-item">Forms & Lists</div><span class="lp-arrow">→</span>
+<div class="lp-item current">✦ UI & Data Policies</div><span class="lp-arrow">→</span>
+<div class="lp-item">Client Scripts</div><span class="lp-arrow">→</span>
+<div class="lp-item">Business Rules</div>
+</div></div>
+<div style="margin-top:28px;padding:24px;background:var(--surface);border:1px solid var(--border);border-radius:14px;display:flex;align-items:center;gap:20px;flex-wrap:wrap" class="reveal">
+<div style="font-size:2rem">🔥</div>
+<div style="flex:1;min-width:200px"><div style="font-weight:700;font-size:14px;margin-bottom:3px;color:var(--text)">Next Video: Client Scripts Deep Dive</div><div style="font-size:12px;color:var(--text2)">onLoad, onChange, onSubmit — master advanced form automation with JavaScript.</div></div>
+<div style="font-family:'Space Mono',monospace;font-size:11px;color:var(--accent);background:rgba(168,85,247,.08);border:1px solid rgba(168,85,247,.2);padding:8px 16px;border-radius:8px">COMING SOON</div>
+</div></div></section>
+
+<footer>
+<p style="font-size:22px;margin-bottom:8px">⚡</p>
+<p><strong>Pro ServiceNow Developer Weekend Mentorship Program</strong></p>
+<p style="margin-top:6px">Week 3 — Administrator Level Setup | <strong>UI Policies & Data Policies</strong></p>
+<p style="margin-top:6px">Presented by <strong>Prasad Shelar</strong> — ServiceNow Sr Developer & Mentor</p>
+<div class="footer-links"><a href="https://www.youtube.com/channel/UCvpyklVgpQNl74XRrSFMjuA">📺 YouTube</a><a href="https://www.linkedin.com/in/prasad-shelar-713b18185/">💬 LinkedIn</a></div>
+<div class="footer-brand">SN Xpert</div>
+<p style="margin-top:12px;font-size:11px;color:var(--text2)">UI Policy = guidance. Data Policy = enforcement. Use both. 🚀</p>
+<p style="margin-top:8px;font-size:10px;color:var(--muted)"><kbd class="kbd">Ctrl+K</kbd> Search · <kbd class="kbd">Ctrl+D</kbd> Theme · <kbd class="kbd">Ctrl+N</kbd> Notes</p>
+</footer>
+
+<noscript><div style="text-align:center;padding:40px;color:#fcd34d;background:#1a2236;border:1px solid rgba(245,158,11,.3);border-radius:12px;margin:20px">⚠️ <strong>JavaScript is disabled.</strong> Enable JavaScript for interactive features.</div></noscript>
+
+<script>
+const LS='sn-udp-';
+const reveals=document.querySelectorAll('.reveal');const rObs=new IntersectionObserver(e=>{e.forEach((e,i)=>{if(e.isIntersecting){setTimeout(()=>e.target.classList.add('visible'),i*40);rObs.unobserve(e.target)}})},{threshold:.06});reveals.forEach(r=>rObs.observe(r));
+window.addEventListener('scroll',()=>{const t=document.documentElement.scrollHeight-window.innerHeight;document.getElementById('progressBar').style.width=(window.scrollY/t*100)+'%';document.getElementById('backToTop').classList.toggle('visible',window.scrollY>500)});
+const secs=document.querySelectorAll('section[id]');const navLinks=document.querySelectorAll('.float-nav a');window.addEventListener('scroll',()=>{let c='';secs.forEach(s=>{if(window.scrollY>=s.offsetTop-200)c=s.id});navLinks.forEach(l=>{l.classList.toggle('active',l.dataset.section===c)})});
+let statDone=false;const sObs=new IntersectionObserver(e=>{e.forEach(e=>{if(e.isIntersecting&&!statDone){statDone=true;document.querySelectorAll('.stat-num[data-target]').forEach(el=>{const t=+el.dataset.target;let c=0;const iv=setInterval(()=>{c++;if(c>=t){c=t;clearInterval(iv)}el.textContent=c},60)})}})},{threshold:.5});const sb=document.querySelector('.stats-bar');if(sb)sObs.observe(sb);
+function toggleTheme(){const d=!document.body.hasAttribute('data-theme');if(d){document.body.setAttribute('data-theme','light');document.getElementById('themeIcon').innerHTML='<svg viewBox="0 0 24 24" style="width:1em;height:1em;fill:currentColor"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'}else{document.body.removeAttribute('data-theme');document.getElementById('themeIcon').innerHTML='<svg viewBox="0 0 24 24" style="width:1em;height:1em;fill:currentColor"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 1 0 9.79 9.79z"/></svg>'}localStorage.setItem(LS+'theme',d?'light':'dark');showToast(d?'☀️':'🌙',d?'Light mode':'Dark mode')}
+document.getElementById('themeBtn').addEventListener('click',toggleTheme);if(localStorage.getItem(LS+'theme')==='light'){document.body.setAttribute('data-theme','light');document.getElementById('themeIcon').innerHTML='<svg viewBox="0 0 24 24" style="width:1em;height:1em;fill:currentColor"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'}
+let fontSize=parseInt(localStorage.getItem(LS+'font')||'15');document.body.style.fontSize=fontSize+'px';
+document.getElementById('fontUpBtn').addEventListener('click',()=>{if(fontSize<22){fontSize++;document.body.style.fontSize=fontSize+'px';localStorage.setItem(LS+'font',fontSize);showToast('🔤','Font: '+fontSize+'px')}});
+document.getElementById('fontDownBtn').addEventListener('click',()=>{if(fontSize>12){fontSize--;document.body.style.fontSize=fontSize+'px';localStorage.setItem(LS+'font',fontSize);showToast('🔤','Font: '+fontSize+'px')}});
+document.getElementById('printBtn').addEventListener('click',()=>window.print());
+function switchTab(e,id){const c=e.target.closest('.tab-container');c.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));c.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));e.target.classList.add('active');document.getElementById(id).classList.add('active')}
+function copyCode(btn){const pre=btn.closest('.api-card').querySelector('pre');navigator.clipboard.writeText(pre.textContent).then(()=>{btn.textContent='✓ COPIED';btn.classList.add('copied');showToast('📋','Copied');setTimeout(()=>{btn.textContent='COPY';btn.classList.remove('copied')},2000)})}
+let quizScore=0,quizAnswered=0;const totalQ=5;
+function answerQuiz(opt){const card=opt.closest('.quiz-card');if(card.classList.contains('answered'))return;const opts=card.querySelectorAll('.quiz-option');const correct=+card.querySelector('.quiz-options').dataset.answer;const selected=Array.from(opts).indexOf(opt);card.classList.add('answered');quizAnswered++;opts.forEach((o,i)=>{if(i===correct)o.classList.add('correct');else if(i===selected)o.classList.add('wrong')});if(selected===correct){quizScore++;card.classList.add('answered-correct')}else{card.classList.add('answered-wrong')}const exp=document.getElementById(card.id+'-exp');if(exp)exp.classList.add('show');document.getElementById('quizScoreNum').textContent=quizScore+'/'+totalQ;document.getElementById('quizProgressFill').style.width=(quizAnswered/totalQ*100)+'%';if(quizAnswered===totalQ)showToast('🎯',`Done! ${quizScore}/${totalQ}`)}
+function resetQuiz(){quizScore=0;quizAnswered=0;document.getElementById('quizScoreNum').textContent='0/'+totalQ;document.getElementById('quizProgressFill').style.width='0%';document.querySelectorAll('.quiz-card').forEach(c=>{c.classList.remove('answered','answered-correct','answered-wrong');c.querySelectorAll('.quiz-option').forEach(o=>o.classList.remove('correct','wrong'));const exp=document.getElementById(c.id+'-exp');if(exp)exp.classList.remove('show')});showToast('🔄','Reset')}
+function updateProgress(){const ch=document.querySelectorAll('.tier-check input[type="checkbox"]');const done=Array.from(ch).filter(c=>c.checked).length;document.getElementById('exProgress').textContent=done;document.getElementById('exTotal').textContent=ch.length;localStorage.setItem(LS+'ex',JSON.stringify(Array.from(ch).map(c=>c.checked)));if(done===ch.length)showToast('🏆','All done!')}
+(function(){const s=JSON.parse(localStorage.getItem(LS+'ex')||'[]');const ch=document.querySelectorAll('.tier-check input[type="checkbox"]');s.forEach((v,i)=>{if(ch[i])ch[i].checked=v});document.getElementById('exTotal').textContent=ch.length;document.getElementById('exProgress').textContent=s.filter(Boolean).length})();
+function showToast(icon,msg){const t=document.createElement('div');t.className='toast';t.innerHTML=`<span>${icon}</span><span>${msg}</span>`;document.getElementById('toastContainer').appendChild(t);setTimeout(()=>t.remove(),3000)}
+const searchData=[
+{text:'UI Policy — dynamic form behavior',section:'Concepts',href:'#concepts',icon:'⚡'},
+{text:'Data Policy — server-side validation',section:'Concepts',href:'#concepts',icon:'🛡'},
+{text:'Restaurant Analogy — waiter vs kitchen',section:'Analogy',href:'#analogy',icon:'🍽️'},
+{text:'Execution Order / Lifecycle',section:'Lifecycle',href:'#architecture',icon:'🔄'},
+{text:'UI Policy vs Data Policy comparison',section:'Comparison',href:'#compare',icon:'⚖️'},
+{text:'g_form.setMandatory() — make required',section:'APIs',href:'#scripts',icon:'⚙️'},
+{text:'g_form.setVisible() — show/hide',section:'APIs',href:'#scripts',icon:'⚙️'},
+{text:'g_form.setReadOnly() — lock field',section:'APIs',href:'#scripts',icon:'⚙️'},
+{text:'Data Policy blocks REST API inserts',section:'APIs',href:'#scripts',icon:'🛡'},
+{text:'Reverse if false — CSA exam tip',section:'Tips',href:'#tips',icon:'💡'},
+{text:'Combine UI + Data Policies',section:'Tips',href:'#tips',icon:'💡'},
+{text:'Test via impersonation',section:'Tips',href:'#tips',icon:'💡'},
+{text:'Quiz — test yourself',section:'Quiz',href:'#quiz',icon:'❓'},
+{text:'ACME Corp Exercise Lab',section:'Exercise',href:'#exercise',icon:'🏋️'},
+{text:'Prasad Shelar — Presenter',section:'About',href:'#hero',icon:'👨‍💻'},
+];
+const searchOverlay=document.getElementById('searchOverlay');const searchInput=document.getElementById('searchInput');const searchResults=document.getElementById('searchResults');
+function openSearch(){searchOverlay.classList.add('open');searchInput.focus();searchInput.value='';searchResults.innerHTML=''}
+function closeSearch(){searchOverlay.classList.remove('open')}
+document.getElementById('searchBtn').addEventListener('click',openSearch);
+searchOverlay.addEventListener('click',e=>{if(e.target===searchOverlay)closeSearch()});
+searchInput.addEventListener('input',e=>{const q=e.target.value.toLowerCase().trim();if(!q){searchResults.innerHTML='';return}const m=searchData.filter(d=>d.text.toLowerCase().includes(q)||d.section.toLowerCase().includes(q));searchResults.innerHTML=m.length?m.map(m=>`<div class="search-result-item" onclick="closeSearch();document.querySelector('${m.href}').scrollIntoView({behavior:'smooth'})"><div class="sr-icon">${m.icon}</div><div><div class="sr-text">${m.text}</div><div class="sr-section">${m.section}</div></div></div>`).join(''):'<div style="padding:20px;text-align:center;color:var(--muted)">No results</div>'});
+function toggleNotes(){document.getElementById('notesPanel').classList.toggle('open')}
+document.getElementById('notesBtn').addEventListener('click',toggleNotes);
+const notesTA=document.getElementById('notesTextarea');notesTA.value=localStorage.getItem(LS+'notes')||'';
+function saveNotes(){localStorage.setItem(LS+'notes',notesTA.value);showToast('💾','Saved!')}
+function clearNotes(){notesTA.value='';localStorage.removeItem(LS+'notes');showToast('🗑️','Cleared')}
+notesTA.addEventListener('input',()=>localStorage.setItem(LS+'notes',notesTA.value));
+let bookmarks=JSON.parse(localStorage.getItem(LS+'bm')||'[]');
+function toggleBookmarks(){document.getElementById('bookmarksPanel').classList.toggle('open')}
+document.getElementById('bookmarksBtn').addEventListener('click',toggleBookmarks);
+const _bkFill='<svg viewBox="0 0 24 24" style="width:1em;height:1em;fill:currentColor"><path d="M5 3h14a1 1 0 0 1 1 1v17l-8-4-8 4V4a1 1 0 0 1 1-1z"/></svg>';
+const _bkOut='<svg viewBox="0 0 24 24" style="width:1em;height:1em;fill:currentColor"><path d="M5 3h14a1 1 0 0 1 1 1v17l-8-4-8 4V4a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+function renderBookmarks(){const list=document.getElementById('bookmarksList');document.getElementById('bmCount').textContent=bookmarks.length;if(!bookmarks.length){list.innerHTML='<div class="bp-empty">No bookmarks yet.</div>';return}list.innerHTML=bookmarks.map((b,i)=>`<div class="bp-item" onclick="document.querySelector('${b.href}').scrollIntoView({behavior:'smooth'})"><span class="bp-icon">🔖</span><span class="bp-text">${b.name}</span><button class="bp-remove" onclick="event.stopPropagation();removeBookmark(${i})">✕</button></div>`).join('')}
+function toggleBookmarkSection(btn,name,href){const idx=bookmarks.findIndex(b=>b.href===href);const ico=btn.querySelector('.ico')||btn.querySelector('span');if(idx>=0){bookmarks.splice(idx,1);if(ico)ico.innerHTML=_bkOut;btn.classList.remove('bookmarked');showToast('🔖','Removed')}else{bookmarks.push({name,href});if(ico)ico.innerHTML=_bkFill;btn.classList.add('bookmarked');showToast('🔖',`"${name}" saved`)}localStorage.setItem(LS+'bm',JSON.stringify(bookmarks));renderBookmarks()}
+function removeBookmark(i){bookmarks.splice(i,1);localStorage.setItem(LS+'bm',JSON.stringify(bookmarks));renderBookmarks();showToast('🗑️','Removed')}
+function exportBookmarks(){if(!bookmarks.length)return showToast('📭','Empty');navigator.clipboard.writeText('SN Xpert UI & Data Policies Bookmarks\n'+bookmarks.map((b,i)=>`${i+1}. ${b.name}`).join('\n')).then(()=>showToast('📋','Copied!'))}
+renderBookmarks();
+bookmarks.forEach(function(b){var btn=document.querySelector('.bookmark-section-btn[data-bm-href="'+b.href+'"]');if(btn){var ico=btn.querySelector('.ico')||btn.querySelector('span');if(ico)ico.innerHTML=_bkFill;btn.classList.add('bookmarked')}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSearch();document.getElementById('notesPanel').classList.remove('open');document.getElementById('bookmarksPanel').classList.remove('open')}if((e.ctrlKey||e.metaKey)&&e.key==='k'){e.preventDefault();openSearch()}if((e.ctrlKey||e.metaKey)&&e.key==='d'){e.preventDefault();toggleTheme()}if((e.ctrlKey||e.metaKey)&&e.key==='n'){e.preventDefault();toggleNotes()}});
+</script>
+</body>
+</html>
